@@ -22,9 +22,13 @@ INDIV_PK = 3  # "Baby Chat", jid 333@s.whatsapp.net
 COMMUNITY_PK = 4  # "Community Hub", jid 777@g.us, ZSESSIONTYPE=4
 GROUP_JID = "123@g.us"
 
-DANA_JID = "444@s.whatsapp.net"
-SAM_JID = "247137333989523@s.whatsapp.net"
-MEMBER_JID = "555@s.whatsapp.net"
+DANA_JID = "444@lid"
+SAM_JID = "247137333989523@lid"
+UNNAMED_JID = "555@lid"  # a group member with no profile name
+
+# WhatsApp desktop fills these name-looking columns with encoded data.
+OPAQUE_PUSH = "IAA="  # ZWAMESSAGE.ZPUSHNAME
+OPAQUE_FIRST = "+ABcdEfGH"  # ZWAGROUPMEMBER.ZFIRSTNAME
 
 _SCHEMA = """
 create table ZWACHATSESSION (
@@ -91,7 +95,10 @@ def make_chatstorage(path, *, wal: bool = True) -> sqlite3.Connection:
     con.executemany(
         "insert into ZWAGROUPMEMBER (Z_PK, ZCHATSESSION, ZMEMBERJID, ZCONTACTNAME, ZFIRSTNAME)"
         " values (?,?,?,?,?)",
-        [(1, GROUP_PK, MEMBER_JID, "", "Fallback Member")],
+        [
+            (1, GROUP_PK, DANA_JID, "", OPAQUE_FIRST),
+            (2, GROUP_PK, UNNAMED_JID, "", OPAQUE_FIRST),
+        ],
     )
     # messages: (pk, chat, date, fromme, text, type, stanza, mediaitem, groupmember, fromjid, push)
     con.executemany(
@@ -99,8 +106,20 @@ def make_chatstorage(path, *, wal: bool = True) -> sqlite3.Connection:
         " ZMESSAGETYPE, ZSTANZAID, ZMEDIAITEM, ZGROUPMEMBER, ZFROMJID, ZPUSHNAME)"
         " values (?,?,?,?,?,?,?,?,?,?,?)",
         [
-            (1, GROUP_PK, 100.0, 0, "Looking for a stokke insert", 0, "s1", None, 1, DANA_JID, ""),
-            (2, GROUP_PK, 200.0, 0, None, 1, "s2", 1, 1, DANA_JID, ""),
+            (
+                1,
+                GROUP_PK,
+                100.0,
+                0,
+                "Looking for a stokke insert",
+                0,
+                "s1",
+                None,
+                1,
+                GROUP_JID,
+                OPAQUE_PUSH,
+            ),
+            (2, GROUP_PK, 200.0, 0, None, 1, "s2", 1, 1, GROUP_JID, OPAQUE_PUSH),
             (3, GROUP_PK, 250.0, 0, None, 6, "s3", None, 1, GROUP_JID, ""),
             (4, GROUP_PK, 260.0, 0, None, 10, "s4", None, 1, GROUP_JID, ""),
             (
@@ -112,11 +131,11 @@ def make_chatstorage(path, *, wal: bool = True) -> sqlite3.Connection:
                 0,
                 "s5",
                 None,
-                1,
-                DANA_JID,
-                "",
+                2,
+                GROUP_JID,
+                OPAQUE_PUSH,
             ),
-            (6, INDIV_PK, 150.0, 1, "hello direct", 0, "s6", None, None, None, "Me Name"),
+            (6, INDIV_PK, 150.0, 1, "hello direct", 0, "s6", None, None, None, OPAQUE_PUSH),
             (
                 7,
                 INDIV_PK,
@@ -128,7 +147,7 @@ def make_chatstorage(path, *, wal: bool = True) -> sqlite3.Connection:
                 None,
                 None,
                 "333@s.whatsapp.net",
-                "Partner",
+                OPAQUE_PUSH,
             ),
         ],
     )

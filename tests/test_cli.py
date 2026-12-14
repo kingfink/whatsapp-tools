@@ -1,9 +1,11 @@
 import json
 import os
+from datetime import UTC, datetime
 
 import pytest
 
 from whatsapp_tools import cli, storage
+from whatsapp_tools.models import Message
 
 
 @pytest.fixture
@@ -31,6 +33,40 @@ def test_search_json_shape(cli_env, capsys):
     capsys.readouterr()
     assert cli.main(["search", "stokke", "--json"]) == 0
     assert isinstance(json.loads(capsys.readouterr().out), list)
+
+
+def test_search_finds_photo_captions(cli_env, capsys):
+    cli.main(["allow", "Baby Gear"])
+    capsys.readouterr()
+    assert cli.main(["search", "insert.jpg"]) == 0
+    assert "[image: stokke insert.jpg]" in capsys.readouterr().out
+
+
+def test_search_limit_ignores_hits_from_unapproved_chats(cli_env, capsys):
+    cli.main(["allow", "Baby Chat"])
+    capsys.readouterr()
+    # The newest "t" match is in Baby Gear, which is not approved.
+    assert cli.main(["search", "t", "--limit", "1", "--json"]) == 0
+    assert [m["text"] for m in json.loads(capsys.readouterr().out)] == ["no match here"]
+
+
+def test_multiline_caption_stays_on_one_table_row(capsys):
+    message = Message(
+        pk=1,
+        chat_pk=1,
+        sent_at=datetime(2026, 12, 14, tzinfo=UTC),
+        from_me=False,
+        sender="Dana",
+        type="image",
+        text=None,
+        media_path=None,
+        media_title="Gifting\n\nhigh chair",
+        stanza_id=None,
+    )
+    cli._print_messages([message], as_json=False)
+    out = capsys.readouterr().out
+    assert len(out.splitlines()) == 3  # header, rule, one row
+    assert "[image: Gifting high chair]" in out
 
 
 def test_parse_since_relative_and_iso():

@@ -35,40 +35,34 @@ def type_label(message_type: int) -> str:
     return TYPE_LABELS.get(message_type, f"other({message_type})")
 
 
-def _first_nonempty(*values: str | None) -> str | None:
-    for value in values:
-        if value:
-            return value
-    return None
-
-
 def resolve_sender(
     *,
     from_me: bool,
-    push_name: str | None,
-    from_jid: str | None,
-    member_name: str | None,
+    jid: str | None,
+    contact_name: str | None,
     pushname_map: dict[str, str],
 ) -> str:
     """Best display name for a message sender.
 
-    Order: "Me" when from_me; else the message push name, the profile push name
-    for the jid, the group-member name, the jid's local part, else "Unknown".
-    Empty strings are treated as absent (WhatsApp stores "" rather than NULL).
+    Order: "Me" when from_me; else the profile push name for the jid, the
+    contact name, the jid's local part, else "Unknown". Empty strings are
+    treated as absent (WhatsApp stores "" rather than NULL).
     """
     if from_me:
         return "Me"
-    mapped = pushname_map.get(from_jid) if from_jid else None
-    local = from_jid.split("@", 1)[0] if from_jid else None
-    return _first_nonempty(push_name, mapped, member_name, local) or "Unknown"
+    jid = jid or ""
+    return pushname_map.get(jid) or contact_name or jid.split("@", 1)[0] or "Unknown"
 
 
 def resolve_mentions(text: str, pushname_map: dict[str, str]) -> str:
-    """Replace ``@<digits>`` mentions with ``@<name>`` when the jid is known."""
+    """Replace ``@<digits>`` mentions with ``@<name>`` when the id is known.
+
+    The digits are either a WhatsApp LID or a phone number.
+    """
 
     def repl(match: re.Match[str]) -> str:
         digits = match.group(1)
-        name = pushname_map.get(f"{digits}@s.whatsapp.net")
+        name = pushname_map.get(f"{digits}@lid") or pushname_map.get(f"{digits}@s.whatsapp.net")
         return f"@{name}" if name else match.group(0)
 
     return _MENTION_RE.sub(repl, text)
