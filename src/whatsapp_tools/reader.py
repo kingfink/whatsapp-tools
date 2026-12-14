@@ -1,4 +1,4 @@
-"""Queries over the read-only backup: list chats, read a chat, search text.
+"""Queries over the read-only backup: list chats, read a chat, search.
 
 Group events (types 6 and 10) are excluded everywhere. Sender names and @-
 mentions are resolved through the profile push-name map plus group-member
@@ -7,6 +7,7 @@ names. Message rows are built the same way for every query via
 """
 
 import sqlite3
+from collections.abc import Collection
 from datetime import datetime
 
 from . import names
@@ -124,16 +125,24 @@ def search_messages(
     con: sqlite3.Connection,
     query: str,
     *,
-    chat_pk: int | None = None,
+    chat_pks: Collection[int] | None = None,
     since: datetime | None = None,
     limit: int = 100,
 ) -> list[Message]:
-    """Text search over message bodies, newest -> oldest."""
-    sql = _MESSAGE_SELECT + " where m.ZMESSAGETYPE not in (6, 10) and lower(m.ZTEXT) like ?"
-    params: list[object] = [f"%{query.lower()}%"]
-    if chat_pk is not None:
-        sql += " and m.ZCHATSESSION = ?"
-        params.append(chat_pk)
+    """Search message bodies and media captions/titles, newest -> oldest.
+
+    ``chat_pks`` restricts the search inside the query, so ``limit`` counts only
+    hits from those chats.
+    """
+    sql = _MESSAGE_SELECT + (
+        " where m.ZMESSAGETYPE not in (6, 10)"
+        " and (lower(m.ZTEXT) like ? or lower(med.ZTITLE) like ?)"
+    )
+    pattern = f"%{query.lower()}%"
+    params: list[object] = [pattern, pattern]
+    if chat_pks is not None:
+        sql += f" and m.ZCHATSESSION in ({','.join('?' * len(chat_pks))})"
+        params.extend(chat_pks)
     if since is not None:
         sql += " and m.ZMESSAGEDATE >= ?"
         params.append(_cocoa(since))

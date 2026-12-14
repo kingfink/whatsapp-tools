@@ -37,7 +37,12 @@ def test_read_messages_since_and_limit(con):
     assert recent[0].sent_at >= cutoff
 
 
-def test_search_matches_text_case_insensitively_across_or_within_chat(con):
+def test_search_matches_text_and_captions_case_insensitively(con):
     hits = reader.search_messages(con, "STOKKE")
-    assert hits and all("stokke" in (h.text or "").lower() for h in hits)
-    assert reader.search_messages(con, "stokke", chat_pk=INDIV_PK) == []
+    assert [h.pk for h in hits] == [2, 1]  # photo caption, then text; newest first
+
+
+def test_search_restricts_to_given_chats(con):
+    assert reader.search_messages(con, "stokke", chat_pks=[INDIV_PK]) == []
+    assert reader.search_messages(con, "stokke", chat_pks=[]) == []
+    assert len(reader.search_messages(con, "stokke", chat_pks=[GROUP_PK, INDIV_PK])) == 2

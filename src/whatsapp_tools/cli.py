@@ -53,6 +53,7 @@ def _print_messages(messages: list[Message], *, as_json: bool) -> None:
     rows = []
     for m in messages:
         body = m.text or (f"[{m.type}: {m.media_title}]" if m.media_title else f"[{m.type}]")
+        body = " ".join(body.split())  # multi-line messages must stay on one row
         rows.append(
             [
                 render.Cell(m.sent_at.isoformat(sep=" ", timespec="minutes")),
@@ -147,19 +148,17 @@ def _cmd_read(args: argparse.Namespace) -> int:
 def _cmd_search(args: argparse.Namespace) -> int:
     since = parse_since(args.since) if args.since else None
     with backup.connect() as con:
-        chat_pk = None
         if args.chat:
             chat = allowlist.resolve_chat(con, args.chat)
             allowlist.require_allowed(chat)
-            chat_pk = chat.pk
-        hits = reader.search_messages(
-            con, args.query, chat_pk=chat_pk, since=since, limit=args.limit
-        )
-        if chat_pk is None:
+            chat_pks = [chat.pk]
+        else:
             # Gate cross-chat search to approved chats only.
             allowed = set(allowlist.load_allowlist())
-            pk_to_jid = {c.pk: c.jid for c in reader.list_chats(con)}
-            hits = [h for h in hits if pk_to_jid.get(h.chat_pk) in allowed]
+            chat_pks = [c.pk for c in reader.list_chats(con) if c.jid in allowed]
+        hits = reader.search_messages(
+            con, args.query, chat_pks=chat_pks, since=since, limit=args.limit
+        )
     _print_messages(hits, as_json=args.json)
     return 0
 
@@ -189,7 +188,9 @@ def _build_parser() -> argparse.ArgumentParser:
     p_read.add_argument("--json", action="store_true")
     p_read.set_defaults(func=_cmd_read)
 
-    p_search = sub.add_parser("search", help="Search message text in approved chats.")
+    p_search = sub.add_parser(
+        "search", help="Search message text and media captions in approved chats."
+    )
     p_search.add_argument("query")
     p_search.add_argument("--chat", help="Restrict to one chat (name or JID).")
     p_search.add_argument("--since", help="ISO date/datetime or relative (30m, 2h, 3d).")

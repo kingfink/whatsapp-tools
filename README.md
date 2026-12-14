@@ -86,7 +86,7 @@ wa allow "Baby Gear"            # approve a chat by name (substring) or JID
 wa allowed                      # list approved chats
 wa read "Baby Gear" --limit 50  # recent messages (oldest -> newest)
 wa read "Baby Gear" --since 3d  # only the last 3 days (also 30m, 2h, or 2026-12-01)
-wa search "stokke"              # search text across approved chats
+wa search "stokke"              # search text + captions, approved chats
 wa search "stokke" --chat "Baby Gear" --json
 ```
 
