@@ -65,12 +65,15 @@ allowlist is currently locked.
 Requires macOS and Python ≥3.11. Using [`uv`](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install --from /Users/tim/whatsapp-tools whatsapp-tools
+uv tool install git+https://github.com/kingfink/whatsapp-tools
+uv tool update-shell
 ```
 
 Or run from a clone without installing:
 
 ```bash
+git clone https://github.com/kingfink/whatsapp-tools
+cd whatsapp-tools
 uv run wa doctor
 ```
 
