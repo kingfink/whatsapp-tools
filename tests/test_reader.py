@@ -30,6 +30,17 @@ def test_read_messages_skips_group_events_and_resolves_sender_and_media(con):
     assert img.sender == "Dana"
 
 
+def test_senders_come_from_profile_names_not_encoded_columns(con):
+    # Group messages carry the group's jid; the sender is the group member.
+    group = {m.pk: m for m in reader.read_messages(con, GROUP_PK)}
+    assert group[1].sender == "Dana"
+    assert group[5].sender == "555"  # no profile name: the member's own id
+    assert group[5].text == "ping @Sam about it"
+
+    direct = {m.pk: m.sender for m in reader.read_messages(con, INDIV_PK)}
+    assert direct == {6: "Me", 7: "Baby Chat"}
+
+
 def test_read_messages_since_and_limit(con):
     cutoff = names.to_unix(250)
     recent = reader.read_messages(con, GROUP_PK, since=cutoff, limit=1)

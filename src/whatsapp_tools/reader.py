@@ -1,9 +1,12 @@
 """Queries over the read-only backup: list chats, read a chat, search.
 
 Group events (types 6 and 10) are excluded everywhere. Sender names and @-
-mentions are resolved through the profile push-name map plus group-member
-names. Message rows are built the same way for every query via
+mentions are resolved through the profile push-name map; direct chats fall back
+to the chat's name. Message rows are built the same way for every query via
 ``_message_from_row``.
+
+Two name-looking columns are deliberately unused because WhatsApp desktop fills
+them with encoded data: ZWAMESSAGE.ZPUSHNAME and ZWAGROUPMEMBER.ZFIRSTNAME.
 """
 
 import sqlite3
@@ -22,13 +25,16 @@ select
     m.ZTEXT          as text,
     m.ZMESSAGETYPE   as type,
     m.ZSTANZAID      as stanza_id,
-    m.ZFROMJID       as from_jid,
-    m.ZPUSHNAME      as push_name,
+    -- In groups ZFROMJID is the group itself; the sender is the group member.
+    coalesce(nullif(gm.ZMEMBERJID, ''), m.ZFROMJID) as sender_jid,
     med.ZMEDIALOCALPATH          as media_path,
     med.ZTITLE                   as media_title,
-    nullif(gm.ZCONTACTNAME, '')  as contact_name,
-    nullif(gm.ZFIRSTNAME, '')    as first_name
+    coalesce(
+        nullif(gm.ZCONTACTNAME, ''),
+        case when s.ZCONTACTJID not like '%@g.us' then s.ZPARTNERNAME end
+    ) as contact_name
 from ZWAMESSAGE m
+left join ZWACHATSESSION s on s.Z_PK = m.ZCHATSESSION
 left join ZWAMEDIAITEM med on med.ZMESSAGE = m.Z_PK
 left join ZWAGROUPMEMBER gm on gm.Z_PK = m.ZGROUPMEMBER
 """
@@ -52,7 +58,6 @@ def _cocoa(since: datetime) -> float:
 
 def _message_from_row(row: sqlite3.Row, pushname_map: dict[str, str]) -> Message:
     from_me = bool(row["from_me"])
-    member_name = row["contact_name"] or row["first_name"]
     text = row["text"]
     if text:
         text = names.resolve_mentions(text, pushname_map)
@@ -63,9 +68,8 @@ def _message_from_row(row: sqlite3.Row, pushname_map: dict[str, str]) -> Message
         from_me=from_me,
         sender=names.resolve_sender(
             from_me=from_me,
-            push_name=row["push_name"],
-            from_jid=row["from_jid"],
-            member_name=member_name,
+            jid=row["sender_jid"],
+            contact_name=row["contact_name"],
             pushname_map=pushname_map,
         ),
         type=names.type_label(row["type"]),
