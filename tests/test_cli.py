@@ -1,4 +1,5 @@
 import json
+import os
 
 import pytest
 
@@ -41,3 +42,21 @@ def test_doctor_reports_access_and_counts(cli_env, capsys):
     assert cli.main(["doctor"]) == 0
     out = capsys.readouterr().out
     assert "Full Disk Access" in out or "OK" in out
+
+
+def test_allow_permission_error_is_human_only(cli_env, capsys, monkeypatch):
+    def boom(jid):
+        raise PermissionError("read-only allowlist")
+
+    monkeypatch.setattr(cli.allowlist, "add_to_allowlist", boom)
+    assert cli.main(["allow", "Baby Gear"]) != 0
+    assert "sudo wa allow" in capsys.readouterr().err
+
+
+def test_doctor_reports_readonly_allowlist(cli_env, capsys):
+    path = storage.allowlist_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("[]\n")
+    os.chmod(path, 0o444)
+    assert cli.main(["doctor"]) == 0
+    assert "read-only" in capsys.readouterr().out

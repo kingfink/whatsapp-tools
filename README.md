@@ -20,6 +20,34 @@ to check.
 
 `read` and `search` only touch chats you have explicitly approved with `wa allow`.
 
+## Locking the allowlist (recommended)
+
+The allowlist (`~/Library/Application Support/whatsapp-tools/allowed_chats.json`)
+decides which chats `read`/`search` may touch. To keep an agent (or an injected
+instruction) from approving chats on its own, make the file **root-owned** so only
+you — via `sudo` — can change it. One-time setup:
+
+```bash
+sudo mkdir -p ~/Library/Application\ Support/whatsapp-tools
+sudo touch ~/Library/Application\ Support/whatsapp-tools/allowed_chats.json
+sudo chown root ~/Library/Application\ Support/whatsapp-tools/allowed_chats.json
+sudo chmod 644 ~/Library/Application\ Support/whatsapp-tools/allowed_chats.json
+```
+
+After this, approving a chat is a deliberate human action:
+
+```bash
+sudo wa allow "Baby Gear"     # prompts for your password
+```
+
+A plain `wa allow` (or a direct edit of the file) then fails with a permission
+error — the file is readable by everyone but writable only by root. This scopes
+the protection to *mistakes*: a well-behaved agent reads through `wa` and cannot
+widen its own scope. It does not stop an agent that has Full Disk Access and a
+shell from reading the database directly; containing that needs a privileged
+broker, which this tool does not provide. Run `wa doctor` to see whether the
+allowlist is currently locked.
+
 ## Install
 
 Requires macOS and Python ≥3.11. Using [`uv`](https://docs.astral.sh/uv/):

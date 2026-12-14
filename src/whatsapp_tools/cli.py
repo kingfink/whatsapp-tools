@@ -7,6 +7,7 @@ stderr and return a non-zero exit code.
 
 import argparse
 import json
+import os
 import re
 import sys
 from datetime import UTC, datetime, timedelta
@@ -63,9 +64,19 @@ def _print_messages(messages: list[Message], *, as_json: bool) -> None:
         print(line)
 
 
+def _allowlist_status() -> str:
+    path = storage.allowlist_path()
+    if not path.exists():
+        return f"Allowlist: {path} (none yet — approve with: sudo wa allow <chat>)"
+    if os.access(path, os.W_OK):
+        return f"Allowlist: {path} (writable — root-own it to lock approvals; see README)"
+    return f"Allowlist: {path} (read-only — approvals require: sudo wa allow <chat>)"
+
+
 def _cmd_doctor(args: argparse.Namespace) -> int:
     print(f"Source DB: {storage.source_db_path()}")
     print(f"Backups:   {storage.backups_dir()}")
+    print(_allowlist_status())
     try:
         backup.refresh_backup()
     except backup.AccessError as exc:
@@ -90,7 +101,15 @@ def _cmd_chats(args: argparse.Namespace) -> int:
 def _cmd_allow(args: argparse.Namespace) -> int:
     with backup.connect() as con:
         chat = allowlist.resolve_chat(con, args.chat)
-    allowlist.add_to_allowlist(chat.jid)
+    try:
+        allowlist.add_to_allowlist(chat.jid)
+    except PermissionError:
+        print(
+            f"error: approving a chat is human-only (the allowlist is not writable). "
+            f"Run: sudo wa allow {args.chat!r}",
+            file=sys.stderr,
+        )
+        return 1
     print(f"Approved {chat.name} ({chat.jid}).")
     return 0
 
