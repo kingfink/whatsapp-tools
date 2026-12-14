@@ -34,10 +34,22 @@ sudo chown root ~/Library/Application\ Support/whatsapp-tools/allowed_chats.json
 sudo chmod 644 ~/Library/Application\ Support/whatsapp-tools/allowed_chats.json
 ```
 
-After this, approving a chat is a deliberate human action:
+After this, approving a chat is a deliberate human action. Find the chat's JID
+with `wa chats`, then approve **by JID** under sudo:
 
 ```bash
-sudo wa allow "Baby Gear"     # prompts for your password
+wa chats                              # copy the JID of the chat you want
+sudo wa allow 120363…@g.us            # prompts for your password
+```
+
+Approve by JID (not name) under sudo: a JID is added without opening the
+database, so nothing runs as root against your message store. Approving by name
+would make the reader run as root and leave the local backup root-owned, which
+breaks later non-sudo reads. To approve several at once, loop — sudo caches your
+password for a few minutes:
+
+```bash
+for jid in 120363…@g.us 120363…@g.us; do sudo wa allow "$jid"; done
 ```
 
 A plain `wa allow` (or a direct edit of the file) then fails with a permission

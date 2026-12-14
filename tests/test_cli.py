@@ -44,6 +44,17 @@ def test_doctor_reports_access_and_counts(cli_env, capsys):
     assert "Full Disk Access" in out or "OK" in out
 
 
+def test_allow_by_jid_skips_database(redirect_storage, monkeypatch):
+    def boom(*args, **kwargs):
+        raise AssertionError("allow by JID must not open the database")
+
+    monkeypatch.setattr(cli.backup, "connect", boom)
+    assert cli.main(["allow", "120363@g.us"]) == 0
+    from whatsapp_tools import allowlist
+
+    assert "120363@g.us" in allowlist.load_allowlist()
+
+
 def test_allow_permission_error_is_human_only(cli_env, capsys, monkeypatch):
     def boom(jid):
         raise PermissionError("read-only allowlist")

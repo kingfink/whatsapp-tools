@@ -99,18 +99,26 @@ def _cmd_chats(args: argparse.Namespace) -> int:
 
 
 def _cmd_allow(args: argparse.Namespace) -> int:
-    with backup.connect() as con:
-        chat = allowlist.resolve_chat(con, args.chat)
+    token = args.chat
+    if "@" in token:
+        # Already a JID: approve without opening the database. This keeps
+        # `sudo wa allow <jid>` from running the reader as root (which would
+        # leave the backup root-owned and break later non-sudo reads).
+        jid, label = token, token
+    else:
+        with backup.connect() as con:
+            chat = allowlist.resolve_chat(con, token)
+        jid, label = chat.jid, f"{chat.name} ({chat.jid})"
     try:
-        allowlist.add_to_allowlist(chat.jid)
+        allowlist.add_to_allowlist(jid)
     except PermissionError:
         print(
             f"error: approving a chat is human-only (the allowlist is not writable). "
-            f"Run: sudo wa allow {args.chat!r}",
+            f"Run: sudo wa allow {token!r}",
             file=sys.stderr,
         )
         return 1
-    print(f"Approved {chat.name} ({chat.jid}).")
+    print(f"Approved {label}.")
     return 0
 
 
