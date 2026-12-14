@@ -28,7 +28,7 @@ class AccessError(BackupError):
 
 # Tables and the columns the reader queries; a valid backup must have them all.
 REQUIRED_TABLES: dict[str, set[str]] = {
-    "ZWACHATSESSION": {"Z_PK", "ZCONTACTJID", "ZPARTNERNAME", "ZLASTMESSAGEDATE"},
+    "ZWACHATSESSION": {"Z_PK", "ZCONTACTJID", "ZPARTNERNAME", "ZSESSIONTYPE", "ZLASTMESSAGEDATE"},
     "ZWAMESSAGE": {
         "Z_PK",
         "ZCHATSESSION",

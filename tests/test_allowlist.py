@@ -21,6 +21,6 @@ def test_resolve_chat_ambiguous_raises_with_candidates(con):
 
 
 def test_require_allowed_blocks_unapproved(redirect_storage):
-    chat = Chat(pk=9, jid="999@g.us", name="X", is_group=True, last_message_at=None)
+    chat = Chat(pk=9, jid="999@g.us", name="X", is_group=True, kind="group", last_message_at=None)
     with pytest.raises(allowlist.NotAllowed):
         allowlist.require_allowed(chat)

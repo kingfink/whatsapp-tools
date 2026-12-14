@@ -10,6 +10,7 @@ class Chat(BaseModel):
     jid: str
     name: str
     is_group: bool
+    kind: str  # "dm", "group", "community", or "other" (from ZSESSIONTYPE)
     last_message_at: datetime | None
 
 

@@ -19,6 +19,7 @@ from whatsapp_tools import storage
 GROUP_PK = 1  # "Baby Gear", jid 123@g.us
 GEAR_CHAT_PK = 2  # "Gear Chat", jid 222@g.us
 INDIV_PK = 3  # "Baby Chat", jid 333@s.whatsapp.net
+COMMUNITY_PK = 4  # "Community Hub", jid 777@g.us, ZSESSIONTYPE=4
 GROUP_JID = "123@g.us"
 
 DANA_JID = "444@s.whatsapp.net"
@@ -30,6 +31,7 @@ create table ZWACHATSESSION (
     Z_PK integer primary key,
     ZCONTACTJID text,
     ZPARTNERNAME text,
+    ZSESSIONTYPE integer,
     ZLASTMESSAGEDATE real
 );
 create table ZWAMESSAGE (
@@ -73,12 +75,13 @@ def make_chatstorage(path, *, wal: bool = True) -> sqlite3.Connection:
     con.executescript(_SCHEMA)
 
     con.executemany(
-        "insert into ZWACHATSESSION (Z_PK, ZCONTACTJID, ZPARTNERNAME, ZLASTMESSAGEDATE)"
-        " values (?,?,?,?)",
+        "insert into ZWACHATSESSION (Z_PK, ZCONTACTJID, ZPARTNERNAME, ZSESSIONTYPE,"
+        " ZLASTMESSAGEDATE) values (?,?,?,?,?)",
         [
-            (GROUP_PK, GROUP_JID, "Baby Gear", 400.0),
-            (GEAR_CHAT_PK, "222@g.us", "Gear Chat", 300.0),
-            (INDIV_PK, "333@s.whatsapp.net", "Baby Chat", 200.0),
+            (GROUP_PK, GROUP_JID, "Baby Gear", 1, 400.0),
+            (GEAR_CHAT_PK, "222@g.us", "Gear Chat", 1, 300.0),
+            (INDIV_PK, "333@s.whatsapp.net", "Baby Chat", 0, 200.0),
+            (COMMUNITY_PK, "777@g.us", "Community Hub", 4, 150.0),
         ],
     )
     con.executemany(

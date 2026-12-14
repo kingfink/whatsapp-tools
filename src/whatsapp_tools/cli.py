@@ -37,7 +37,7 @@ def _print_chats(chats: list[Chat], *, as_json: bool) -> None:
         [
             render.Cell(render.truncate(c.name, 30)),
             render.Cell(c.jid),
-            render.Cell("group" if c.is_group else "dm"),
+            render.Cell(c.kind),
             render.Cell(c.last_message_at.isoformat() if c.last_message_at else ""),
         ]
         for c in chats

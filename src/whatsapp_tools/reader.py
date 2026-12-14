@@ -33,6 +33,10 @@ left join ZWAGROUPMEMBER gm on gm.Z_PK = m.ZGROUPMEMBER
 """
 
 
+# ZSESSIONTYPE → human label (worked out from the data, not documented).
+_KIND = {0: "dm", 1: "group", 4: "community"}
+
+
 def _pushname_map(con: sqlite3.Connection) -> dict[str, str]:
     rows = con.execute(
         "select ZJID as jid, ZPUSHNAME as name from ZWAPROFILEPUSHNAME"
@@ -74,7 +78,7 @@ def _message_from_row(row: sqlite3.Row, pushname_map: dict[str, str]) -> Message
 def list_chats(con: sqlite3.Connection) -> list[Chat]:
     rows = con.execute(
         "select Z_PK as pk, ZCONTACTJID as jid, nullif(ZPARTNERNAME,'') as name,"
-        " ZLASTMESSAGEDATE as last_date from ZWACHATSESSION"
+        " ZSESSIONTYPE as session_type, ZLASTMESSAGEDATE as last_date from ZWACHATSESSION"
         " where nullif(ZCONTACTJID,'') is not null"
         " order by ZLASTMESSAGEDATE desc"
     ).fetchall()
@@ -87,6 +91,7 @@ def list_chats(con: sqlite3.Connection) -> list[Chat]:
                 jid=jid,
                 name=row["name"] or jid.split("@", 1)[0],
                 is_group=jid.endswith("@g.us"),
+                kind=_KIND.get(row["session_type"], "other"),
                 last_message_at=names.to_unix(row["last_date"]) if row["last_date"] else None,
             )
         )

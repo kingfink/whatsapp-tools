@@ -14,6 +14,13 @@ def test_list_chats_detects_groups_and_orders_by_recency(con):
     assert chats == sorted(chats, key=lambda c: c.last_message_at or MIN, reverse=True)
 
 
+def test_list_chats_labels_kind_from_session_type(con):
+    kinds = {c.name: c.kind for c in reader.list_chats(con)}
+    assert kinds["Baby Gear"] == "group"
+    assert kinds["Baby Chat"] == "dm"
+    assert kinds["Community Hub"] == "community"
+
+
 def test_read_messages_skips_group_events_and_resolves_sender_and_media(con):
     msgs = reader.read_messages(con, GROUP_PK, limit=10)
     assert all(m.type not in ("other(6)", "other(10)") for m in msgs)
