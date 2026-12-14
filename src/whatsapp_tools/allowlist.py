@@ -62,6 +62,5 @@ def resolve_chat(con: sqlite3.Connection, token: str) -> Chat:
 def require_allowed(chat: Chat) -> None:
     if chat.jid not in load_allowlist():
         raise NotAllowed(
-            f"Chat {chat.name!r} ({chat.jid}) is not approved. "
-            f"Run: wa allow {chat.jid!r}"
+            f"Chat {chat.name!r} ({chat.jid}) is not approved. Run: wa allow {chat.jid!r}"
         )

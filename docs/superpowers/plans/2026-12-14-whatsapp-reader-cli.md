@@ -47,6 +47,7 @@
 ```python
 from whatsapp_tools import storage
 
+
 def test_paths_are_under_app_support():
     base = storage.app_support_dir()
     assert base.name == "whatsapp-tools"
@@ -54,6 +55,7 @@ def test_paths_are_under_app_support():
     assert storage.backup_db_path() == base / "backups" / "ChatStorage.sqlite"
     assert storage.backup_metadata_path() == base / "backups" / "metadata.json"
     assert storage.allowlist_path() == base / "allowed_chats.json"
+
 
 def test_source_db_path_points_at_whatsapp_group_container():
     p = storage.source_db_path()
@@ -93,9 +95,11 @@ def test_refresh_copies_whole_family_including_wal(tmp_path, monkeypatch):
     assert "ChatStorage.sqlite" in names
     assert "ChatStorage.sqlite-wal" in names  # freshness depends on this
 
+
 def test_refresh_skips_when_source_unchanged(tmp_path, monkeypatch):
     backup.refresh_backup(source=src, force=True)
     assert backup.refresh_backup(source=src) is False
+
 
 def test_connect_is_readonly(tmp_path, monkeypatch):
     backup.refresh_backup(source=src, force=True)
@@ -103,10 +107,12 @@ def test_connect_is_readonly(tmp_path, monkeypatch):
     with pytest.raises(sqlite3.OperationalError):
         con.execute("create table t(x)")
 
+
 def test_missing_required_table_raises_backup_error(tmp_path, monkeypatch):
     # src is a sqlite file lacking ZWAMESSAGE
     with pytest.raises(backup.BackupError):
         backup.refresh_backup(source=bad_src, force=True)
+
 
 def test_permission_error_becomes_access_error(tmp_path, monkeypatch):
     # monkeypatch shutil.copy2 to raise PermissionError
@@ -139,16 +145,42 @@ def test_to_unix_adds_cocoa_epoch():
     assert names.to_unix(0).timestamp() == 978307200
     assert names.to_unix(100).tzinfo is not None
 
+
 def test_type_label_known_and_unknown():
     assert names.type_label(0) == "text"
     assert names.type_label(7) == "link"
     assert names.type_label(43) == "other(43)"
 
+
 def test_resolve_sender_prefers_push_name_and_treats_empty_as_absent():
     m = {"15550001111@s.whatsapp.net": "Dana"}
-    assert names.resolve_sender(from_me=True, push_name="x", from_jid=None, member_name=None, pushname_map=m) == "Me"
-    assert names.resolve_sender(from_me=False, push_name="", from_jid="15550001111@s.whatsapp.net", member_name="", pushname_map=m) == "Dana"
-    assert names.resolve_sender(from_me=False, push_name="", from_jid="999@s.whatsapp.net", member_name="", pushname_map=m) == "999"
+    assert (
+        names.resolve_sender(
+            from_me=True, push_name="x", from_jid=None, member_name=None, pushname_map=m
+        )
+        == "Me"
+    )
+    assert (
+        names.resolve_sender(
+            from_me=False,
+            push_name="",
+            from_jid="15550001111@s.whatsapp.net",
+            member_name="",
+            pushname_map=m,
+        )
+        == "Dana"
+    )
+    assert (
+        names.resolve_sender(
+            from_me=False,
+            push_name="",
+            from_jid="999@s.whatsapp.net",
+            member_name="",
+            pushname_map=m,
+        )
+        == "999"
+    )
+
 
 def test_resolve_mentions_maps_known_leaves_unknown():
     m = {"247137333989523@s.whatsapp.net": "Sam"}
@@ -183,6 +215,7 @@ def test_list_chats_detects_groups_and_orders_by_recency():
     assert g and g[0].jid.endswith("@g.us")
     assert chats == sorted(chats, key=lambda c: c.last_message_at or MIN, reverse=True)
 
+
 def test_read_messages_skips_group_events_and_resolves_sender_and_media():
     msgs = reader.read_messages(con, group_pk, limit=10)
     assert all(m.type not in ("other(6)", "other(10)") for m in msgs)
@@ -191,9 +224,11 @@ def test_read_messages_skips_group_events_and_resolves_sender_and_media():
     assert img.media_title == "stokke insert.jpg"
     assert img.sender == "Dana"
 
+
 def test_read_messages_since_and_limit():
     recent = reader.read_messages(con, group_pk, since=CUTOFF, limit=1)
     assert len(recent) == 1 and recent[0].sent_at >= CUTOFF
+
 
 def test_search_matches_text_case_insensitively_across_or_within_chat():
     hits = reader.search_messages(con, "STOKKE")
@@ -222,16 +257,20 @@ def test_search_matches_text_case_insensitively_across_or_within_chat():
 
 ```python
 def test_add_and_load_allowlist_roundtrip(tmp_path, monkeypatch):
-    allowlist.add_to_allowlist("123@g.us"); allowlist.add_to_allowlist("123@g.us")
+    allowlist.add_to_allowlist("123@g.us")
+    allowlist.add_to_allowlist("123@g.us")
     assert allowlist.load_allowlist() == ["123@g.us"]
+
 
 def test_resolve_chat_by_name_substring_and_jid():
     assert allowlist.resolve_chat(con, "Baby Gear").jid.endswith("@g.us")
     assert allowlist.resolve_chat(con, "123@g.us").jid == "123@g.us"
 
+
 def test_resolve_chat_ambiguous_raises_with_candidates():
     with pytest.raises(allowlist.AmbiguousChat):
         allowlist.resolve_chat(con, "chat")  # matches two
+
 
 def test_require_allowed_blocks_unapproved():
     with pytest.raises(allowlist.NotAllowed):
@@ -263,19 +302,23 @@ def test_chats_lists_without_allowlist(capsys):
     assert cli.main(["chats", "--json"]) == 0
     assert "@g.us" in capsys.readouterr().out
 
+
 def test_read_requires_allowlist_then_works(capsys):
-    assert cli.main(["read", "Baby Gear"]) != 0          # not approved yet
+    assert cli.main(["read", "Baby Gear"]) != 0  # not approved yet
     assert cli.main(["allow", "Baby Gear"]) == 0
     assert cli.main(["read", "Baby Gear", "--limit", "5"]) == 0
+
 
 def test_search_json_shape(capsys):
     cli.main(["allow", "Baby Gear"])
     assert cli.main(["search", "stokke", "--json"]) == 0
     assert isinstance(json.loads(capsys.readouterr().out), list)
 
+
 def test_parse_since_relative_and_iso():
     assert cli.parse_since("3d").tzinfo is not None
     assert cli.parse_since("2026-12-01").year == 2026
+
 
 def test_doctor_reports_access_and_counts(capsys):
     assert cli.main(["doctor"]) == 0

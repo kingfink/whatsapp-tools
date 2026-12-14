@@ -54,10 +54,7 @@ _ACCESS_HINT = (
 
 
 def _family_mtimes(db_path: Path) -> dict[str, int]:
-    return {
-        p.name: p.stat().st_mtime_ns
-        for p in db_path.parent.glob(f"{db_path.name}*")
-    }
+    return {p.name: p.stat().st_mtime_ns for p in db_path.parent.glob(f"{db_path.name}*")}
 
 
 def _source_unchanged(source: Path) -> bool:
