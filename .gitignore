@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+dist/
+build/
+*.egg-info/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.uv-cache/
+
+# Superpowers execution scratch (git-ignored)
+.superpowers/
+
+# macOS
+.DS_Store
+
+# Never commit real WhatsApp data or DB copies
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
